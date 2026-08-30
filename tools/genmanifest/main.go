@@ -15,6 +15,7 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 	"strings"
 
@@ -52,11 +53,15 @@ func run(check bool) error {
 		return err
 	}
 	if check {
-		existing, err := os.ReadFile(embedPath)
+		// Compare the decompressed JSON, not the gzip bytes: deflate output is
+		// not stable across Go versions, so a byte-identical spec can compress
+		// differently on the machine running the check than on the one that
+		// committed the embed.
+		existing, err := decompressEmbed()
 		if err != nil {
-			return fmt.Errorf("reading %s: %w (run `make generate`)", embedPath, err)
+			return err
 		}
-		if !bytes.Equal(existing, gz) {
+		if !bytes.Equal(existing, raw) {
 			return fmt.Errorf("%s is out of date with %s: run `make generate` and commit the result", embedPath, specPath)
 		}
 		fmt.Printf("ok: %d operations, embed up to date\n", len(m.Operations))
@@ -206,9 +211,26 @@ func hasQuery(op *manifest.Operation, name string) bool {
 	return false
 }
 
-// compress gzips the raw spec bytes deterministically: the gzip header carries
-// no mod time or name, so the same spec always yields the same embed and the
-// -check byte comparison is meaningful.
+// decompressEmbed returns the JSON inside the committed embed.
+func decompressEmbed() ([]byte, error) {
+	existing, err := os.ReadFile(embedPath)
+	if err != nil {
+		return nil, fmt.Errorf("reading %s: %w (run `make generate`)", embedPath, err)
+	}
+	zr, err := gzip.NewReader(bytes.NewReader(existing))
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w (run `make generate`)", embedPath, err)
+	}
+	defer zr.Close()
+	raw, err := io.ReadAll(zr)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w (run `make generate`)", embedPath, err)
+	}
+	return raw, nil
+}
+
+// compress gzips the raw spec bytes with a bare header (no mod time or name),
+// so regenerating from the same spec with the same toolchain is a no-op diff.
 func compress(raw []byte) ([]byte, error) {
 	var buf bytes.Buffer
 	zw, err := gzip.NewWriterLevel(&buf, gzip.BestCompression)

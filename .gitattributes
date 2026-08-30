@@ -1,0 +1,11 @@
+# Text files are LF in the repository and LF on checkout, on every platform.
+#
+# tools/genmanifest's golden test byte-compares testdata/golden_commands.txt
+# against a string joined with "\n", and its drift check compares
+# spec/manifest.json against the embedded copy. Git on Windows defaults to
+# core.autocrlf=true, so without this both arrive as CRLF there and the
+# comparisons fail for a reason that has nothing to do with the manifest.
+* text=auto eol=lf
+
+# The embedded manifest is gzip; never rewrite its bytes.
+internal/manifest/manifest.json.gz binary

@@ -34,16 +34,18 @@ func TestRealSpecValidates(t *testing.T) {
 }
 
 func TestEmbedMatchesSpec(t *testing.T) {
-	_, raw := realSpec(t)
-	want, err := compress(raw)
+	// Decompressed comparison, not gzip bytes: deflate output is not stable
+	// across Go versions, and this must pass on any toolchain.
+	t.Chdir(filepath.Join("..", "..")) // decompressEmbed resolves from the repo root
+	raw, err := os.ReadFile(specPath)
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := os.ReadFile(filepath.Join("..", "..", "internal", "manifest", "manifest.json.gz"))
+	got, err := decompressEmbed()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if string(got) != string(want) {
+	if string(got) != string(raw) {
 		t.Fatal("embedded manifest.json.gz is out of date: run `make generate`")
 	}
 }

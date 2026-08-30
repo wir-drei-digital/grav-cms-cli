@@ -1,0 +1,12 @@
+bin/
+dist/
+*.test
+coverage.out
+
+# `go build ./cmd/gravcms` drops the binary here, and CI does exactly that in
+# its cross-compile step; a 15MB artifact must never be committed by accident.
+/gravcms
+/gravcms.exe
+
+# Superpowers working artifacts: process scratch, not repo content.
+.superpowers/

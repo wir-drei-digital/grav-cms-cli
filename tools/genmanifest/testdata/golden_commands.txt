@@ -1,0 +1,114 @@
+ping	GET /ping	read
+me	GET /me	read
+taxonomy	GET /taxonomy	read
+languages	GET /languages	read
+translations	GET /translations/{lang}	read
+auth setup-status	GET /auth/setup	read
+auth setup	POST /auth/setup	write
+auth forgot-password	POST /auth/forgot-password	send
+auth reset-password	POST /auth/reset-password	write
+pages list	GET /pages	read
+pages get	GET /pages/{route}	read
+pages create	POST /pages	write
+pages update	PATCH /pages/{route}	write
+pages delete	DELETE /pages/{route}	delete
+pages move	POST /pages/{route}/move	write
+pages reorder	POST /pages/{route}/reorder	write
+pages copy	POST /pages/{route}/copy	write
+pages languages	GET /pages/{route}/languages	read
+pages translate	POST /pages/{route}/translate	write
+pages adopt-language	POST /pages/{route}/adopt-language	write
+pages sync-translation	POST /pages/{route}/sync	write
+pages compare	GET /pages/{route}/compare	read
+pages batch	POST /pages/batch	delete
+pages reorganize	POST /pages/reorganize	write
+pages media list	GET /pages/{route}/media	read
+pages media upload	POST /pages/{route}/media	write
+pages media delete	DELETE /pages/{route}/media/{filename}	delete
+media list	GET /media	read
+media upload	POST /media	write
+media delete	DELETE /media/{filename}	delete
+media rename	POST /media/rename	write
+media folders create	POST /media/folders	write
+media folders delete	DELETE /media/folders/{path}	delete
+media folders rename	POST /media/folders/rename	write
+thumbnails get	GET /thumbnails/{file}	read
+settings list	GET /config	read
+settings get	GET /config/{scope}	read
+settings update	PATCH /config/{scope}	write
+users list	GET /users	read
+users get	GET /users/{username}	read
+users create	POST /users	write
+users update	PATCH /users/{username}	write
+users delete	DELETE /users/{username}	delete
+users avatar upload	POST /users/{username}/avatar	write
+users avatar delete	DELETE /users/{username}/avatar	delete
+users api-keys list	GET /users/{username}/api-keys	read
+users api-keys create	POST /users/{username}/api-keys	write
+users api-keys delete	DELETE /users/{username}/api-keys/{keyId}	delete
+users 2fa setup	POST /users/{username}/2fa	write
+users 2fa enable	POST /users/{username}/2fa/enable	write
+users 2fa disable	POST /users/{username}/2fa/disable	write
+gpm plugins list	GET /gpm/plugins	read
+gpm plugins get	GET /gpm/plugins/{slug}	read
+gpm plugins readme	GET /gpm/plugins/{slug}/readme	read
+gpm plugins changelog	GET /gpm/plugins/{slug}/changelog	read
+gpm themes list	GET /gpm/themes	read
+gpm themes get	GET /gpm/themes/{slug}	read
+gpm themes readme	GET /gpm/themes/{slug}/readme	read
+gpm themes changelog	GET /gpm/themes/{slug}/changelog	read
+gpm search	GET /gpm/search	read
+gpm repository plugins	GET /gpm/repository/plugins	read
+gpm repository themes	GET /gpm/repository/themes	read
+gpm repository get	GET /gpm/repository/{slug}	read
+gpm updates	GET /gpm/updates	read
+gpm install	POST /gpm/install	send
+gpm remove	POST /gpm/remove	delete
+gpm update	POST /gpm/update	send
+gpm update-all	POST /gpm/update-all	send
+gpm direct-install	POST /gpm/direct-install	send
+gpm upgrade	POST /gpm/upgrade	send
+system info	GET /system/info	read
+system summary	GET /systeminfo	read
+system environments	GET /system/environments	read
+system logs	GET /system/logs	read
+system reports	GET /reports	read
+cache clear	DELETE /cache	write
+backups create	POST /system/backup	write
+backups list	GET /system/backups	read
+backups delete	DELETE /system/backups/{filename}	delete
+backups download	GET /system/backups/{filename}/download	read
+blueprints pages list	GET /blueprints/pages	read
+blueprints pages get	GET /blueprints/pages/{template}	read
+blueprints users	GET /blueprints/users	read
+blueprints permissions	GET /blueprints/users/permissions	read
+blueprints config	GET /blueprints/config/{scope}	read
+blueprints plugin	GET /blueprints/plugins/{plugin}	read
+blueprints theme	GET /blueprints/themes/{theme}	read
+blueprints flex	GET /blueprints/flex-objects/{type}	read
+flex config	GET /flex-objects/config	read
+flex directories	GET /flex-objects	read
+flex blueprints	GET /flex-objects/blueprints	read
+flex metadata	GET /flex-objects/{type}/metadata	read
+flex list	GET /flex-objects/{type}	read
+flex get	GET /flex-objects/{type}/{key}	read
+flex create	POST /flex-objects/{type}	write
+flex update	PATCH /flex-objects/{type}/{key}	write
+flex delete	DELETE /flex-objects/{type}/{key}	delete
+flex media list	GET /flex-objects/{type}/{key}/media	read
+flex media upload	POST /flex-objects/{type}/{key}/media	write
+flex media delete	DELETE /flex-objects/{type}/{key}/media/{filename}	delete
+flex export	GET /flex-objects/{type}/export	read
+scheduler jobs	GET /scheduler/jobs	read
+scheduler status	GET /scheduler/status	read
+scheduler history	GET /scheduler/history	read
+scheduler run	POST /scheduler/run	write
+webhooks list	GET /webhooks	read
+webhooks get	GET /webhooks/{id}	read
+webhooks create	POST /webhooks	write
+webhooks update	PATCH /webhooks/{id}	write
+webhooks delete	DELETE /webhooks/{id}	delete
+webhooks deliveries	GET /webhooks/{id}/deliveries	read
+webhooks test	POST /webhooks/{id}/test	send
+dashboard stats	GET /dashboard/stats	read
+dashboard popularity	GET /dashboard/popularity	read

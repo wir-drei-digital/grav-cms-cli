@@ -1,0 +1,1737 @@
+{
+  "schema_version": 1,
+  "operations": [
+    {
+      "command": ["ping"],
+      "method": "GET",
+      "path": "/ping",
+      "summary": "Lightweight health check that validates the credential",
+      "risk": "read",
+      "pagination": "none",
+      "response": "json"
+    },
+    {
+      "command": ["me"],
+      "method": "GET",
+      "path": "/me",
+      "summary": "Authenticated user profile and resolved api.* permissions",
+      "risk": "read",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.access"]
+    },
+    {
+      "command": ["taxonomy"],
+      "method": "GET",
+      "path": "/taxonomy",
+      "summary": "All taxonomy types and values across pages",
+      "risk": "read",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.pages.read"]
+    },
+    {
+      "command": ["languages"],
+      "method": "GET",
+      "path": "/languages",
+      "summary": "Site languages with default and active codes",
+      "risk": "read",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.pages.read"]
+    },
+    {
+      "command": ["translations"],
+      "method": "GET",
+      "path": "/translations/{lang}",
+      "summary": "Translation strings for a language code",
+      "risk": "read",
+      "pagination": "none",
+      "response": "json",
+      "public": true,
+      "positional": [
+        {"name": "lang", "type": "string", "required": true, "doc": "Language code, e.g. en"}
+      ]
+    },
+
+    {
+      "command": ["auth", "setup-status"],
+      "method": "GET",
+      "path": "/auth/setup",
+      "summary": "Check whether first-run setup is required (accounts directory empty)",
+      "risk": "read",
+      "pagination": "none",
+      "response": "json",
+      "public": true
+    },
+    {
+      "command": ["auth", "setup"],
+      "method": "POST",
+      "path": "/auth/setup",
+      "summary": "Create the initial super-admin account on a fresh install",
+      "risk": "write",
+      "pagination": "none",
+      "response": "json",
+      "public": true,
+      "body": {
+        "content_type": "json",
+        "required": true,
+        "fields": [
+          {"name": "username", "type": "string", "required": true, "doc": "3-64 chars: letters, numbers, hyphens, underscores"},
+          {"name": "password", "type": "string", "required": true, "doc": "Minimum 8 characters"},
+          {"name": "email", "type": "string", "required": true},
+          {"name": "fullname", "type": "string", "required": false},
+          {"name": "title", "type": "string", "required": false, "doc": "Defaults to Administrator"}
+        ],
+        "example": "{\"username\":\"admin\",\"password\":\"s3cret-pass\",\"email\":\"admin@example.com\"}",
+        "note": "Only works while no accounts exist (409 afterwards); rate limited per IP. Returns a JWT token pair. Prefer --data - so the password never touches argv."
+      }
+    },
+    {
+      "command": ["auth", "forgot-password"],
+      "method": "POST",
+      "path": "/auth/forgot-password",
+      "summary": "Send a password reset email",
+      "risk": "send",
+      "pagination": "none",
+      "response": "json",
+      "public": true,
+      "body": {
+        "content_type": "json",
+        "required": true,
+        "fields": [
+          {"name": "email", "type": "string", "required": true},
+          {"name": "admin_base_url", "type": "string", "required": false, "doc": "Used to construct the reset link"}
+        ],
+        "example": "{\"email\":\"admin@example.com\"}"
+      }
+    },
+    {
+      "command": ["auth", "reset-password"],
+      "method": "POST",
+      "path": "/auth/reset-password",
+      "summary": "Complete a password reset with the emailed token",
+      "risk": "write",
+      "pagination": "none",
+      "response": "json",
+      "public": true,
+      "body": {
+        "content_type": "json",
+        "required": true,
+        "fields": [
+          {"name": "username", "type": "string", "required": true},
+          {"name": "token", "type": "string", "required": true, "doc": "From the reset email"},
+          {"name": "password", "type": "string", "required": true}
+        ],
+        "example": "{\"username\":\"admin\",\"token\":\"<from email>\",\"password\":\"new-pass\"}",
+        "note": "Prefer --data - so the password never touches argv."
+      }
+    },
+
+    {
+      "command": ["pages", "list"],
+      "method": "GET",
+      "path": "/pages",
+      "summary": "List pages",
+      "risk": "read",
+      "pagination": "page",
+      "response": "json",
+      "permissions": ["api.pages.read"],
+      "query": [
+        {"name": "page", "type": "integer", "required": false, "doc": "Page number"},
+        {"name": "per_page", "type": "integer", "required": false, "doc": "Results per page"},
+        {"name": "sort", "type": "string", "required": false, "doc": "Field to sort by"},
+        {"name": "order", "type": "string", "required": false, "enum": ["asc", "desc"]},
+        {"name": "search", "type": "string", "required": false, "doc": "Search in title and content"},
+        {"name": "published", "type": "boolean", "required": false},
+        {"name": "visible", "type": "boolean", "required": false},
+        {"name": "routable", "type": "boolean", "required": false},
+        {"name": "template", "type": "string", "required": false, "doc": "Filter by page template"},
+        {"name": "parent", "type": "string", "required": false, "doc": "Direct children of this route"},
+        {"name": "children_of", "type": "string", "required": false, "doc": "All descendants of this route"},
+        {"name": "root", "type": "string", "required": false, "doc": "Root route to list from"},
+        {"name": "translations", "type": "boolean", "required": false, "doc": "Include translation info"}
+      ]
+    },
+    {
+      "command": ["pages", "get"],
+      "method": "GET",
+      "path": "/pages/{route}",
+      "summary": "Get a page (supports ETag; capture it with --dump-headers)",
+      "risk": "read",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.pages.read"],
+      "positional": [
+        {"name": "route", "type": "string", "required": true, "wildcard": true, "doc": "Page route, e.g. /blog/my-post"}
+      ],
+      "query": [
+        {"name": "summary", "type": "boolean", "required": false, "doc": "Include content summary"},
+        {"name": "render", "type": "boolean", "required": false, "doc": "Include rendered HTML"},
+        {"name": "children", "type": "boolean", "required": false, "doc": "Include child pages"},
+        {"name": "translations", "type": "boolean", "required": false},
+        {"name": "lang", "type": "string", "required": false, "doc": "Language code"}
+      ]
+    },
+    {
+      "command": ["pages", "create"],
+      "method": "POST",
+      "path": "/pages",
+      "summary": "Create a page",
+      "risk": "write",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.pages.write"],
+      "body": {
+        "content_type": "json",
+        "required": true,
+        "fields": [
+          {"name": "route", "type": "string", "required": true, "doc": "Target route, e.g. /blog/my-post"},
+          {"name": "title", "type": "string", "required": true},
+          {"name": "template", "type": "string", "required": false, "doc": "Page template (defaults per parent)"},
+          {"name": "content", "type": "string", "required": false, "doc": "Markdown content"},
+          {"name": "header", "type": "object", "required": false, "doc": "YAML frontmatter as JSON"},
+          {"name": "order", "type": "integer", "required": false, "doc": "Numeric position among siblings"},
+          {"name": "lang", "type": "string", "required": false}
+        ],
+        "example": "{\"route\":\"/blog/my-post\",\"title\":\"My Post\",\"template\":\"item\",\"content\":\"# Hello\\n\",\"header\":{\"taxonomy\":{\"category\":[\"blog\"]}}}"
+      }
+    },
+    {
+      "command": ["pages", "update"],
+      "method": "PATCH",
+      "path": "/pages/{route}",
+      "summary": "Update a page (partial; --if-match for optimistic concurrency)",
+      "risk": "write",
+      "pagination": "none",
+      "response": "json",
+      "if_match": true,
+      "permissions": ["api.pages.write"],
+      "positional": [
+        {"name": "route", "type": "string", "required": true, "wildcard": true}
+      ],
+      "body": {
+        "content_type": "json",
+        "required": true,
+        "fields": [
+          {"name": "title", "type": "string", "required": false},
+          {"name": "content", "type": "string", "required": false, "doc": "Markdown content"},
+          {"name": "header", "type": "object", "required": false, "doc": "YAML frontmatter as JSON"},
+          {"name": "template", "type": "string", "required": false},
+          {"name": "published", "type": "boolean", "required": false},
+          {"name": "visible", "type": "boolean", "required": false}
+        ],
+        "example": "{\"title\":\"Updated Title\",\"published\":true}"
+      }
+    },
+    {
+      "command": ["pages", "delete"],
+      "method": "DELETE",
+      "path": "/pages/{route}",
+      "summary": "Delete a page",
+      "risk": "delete",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.pages.write"],
+      "positional": [
+        {"name": "route", "type": "string", "required": true, "wildcard": true}
+      ],
+      "query": [
+        {"name": "children", "type": "boolean", "required": false, "doc": "Also delete child pages"},
+        {"name": "lang", "type": "string", "required": false, "doc": "Delete only this translation"}
+      ]
+    },
+    {
+      "command": ["pages", "move"],
+      "method": "POST",
+      "path": "/pages/{route}/move",
+      "summary": "Move a page under a new parent",
+      "risk": "write",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.pages.write"],
+      "positional": [
+        {"name": "route", "type": "string", "required": true, "wildcard": true}
+      ],
+      "body": {
+        "content_type": "json",
+        "required": true,
+        "fields": [
+          {"name": "parent", "type": "string", "required": true, "doc": "New parent route"},
+          {"name": "slug", "type": "string", "required": false, "doc": "New slug (defaults to current)"},
+          {"name": "order", "type": "integer", "required": false}
+        ],
+        "example": "{\"parent\":\"/blog\",\"slug\":\"my-post\"}"
+      }
+    },
+    {
+      "command": ["pages", "reorder"],
+      "method": "POST",
+      "path": "/pages/{route}/reorder",
+      "summary": "Reorder the children of a page",
+      "risk": "write",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.pages.write"],
+      "positional": [
+        {"name": "route", "type": "string", "required": true, "wildcard": true}
+      ],
+      "body": {
+        "content_type": "json",
+        "required": true,
+        "fields": [
+          {"name": "order", "type": "array", "required": true, "doc": "Child slugs in the desired order"}
+        ],
+        "example": "{\"order\":[\"first-post\",\"second-post\"]}"
+      }
+    },
+    {
+      "command": ["pages", "copy"],
+      "method": "POST",
+      "path": "/pages/{route}/copy",
+      "summary": "Copy a page to a new route",
+      "risk": "write",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.pages.write"],
+      "positional": [
+        {"name": "route", "type": "string", "required": true, "wildcard": true}
+      ],
+      "body": {
+        "content_type": "json",
+        "required": true,
+        "fields": [
+          {"name": "route", "type": "string", "required": true, "doc": "Destination route"}
+        ],
+        "example": "{\"route\":\"/blog/my-post-copy\"}"
+      }
+    },
+    {
+      "command": ["pages", "languages"],
+      "method": "GET",
+      "path": "/pages/{route}/languages",
+      "summary": "Translation status of a page (translated and untranslated languages)",
+      "risk": "read",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.pages.read"],
+      "positional": [
+        {"name": "route", "type": "string", "required": true, "wildcard": true}
+      ]
+    },
+    {
+      "command": ["pages", "translate"],
+      "method": "POST",
+      "path": "/pages/{route}/translate",
+      "summary": "Create a translation of a page",
+      "risk": "write",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.pages.write"],
+      "positional": [
+        {"name": "route", "type": "string", "required": true, "wildcard": true}
+      ],
+      "body": {
+        "content_type": "json",
+        "required": true,
+        "fields": [
+          {"name": "lang", "type": "string", "required": true},
+          {"name": "title", "type": "string", "required": false},
+          {"name": "content", "type": "string", "required": false},
+          {"name": "header", "type": "object", "required": false}
+        ],
+        "example": "{\"lang\":\"de\",\"title\":\"Mein Beitrag\",\"content\":\"# Hallo\\n\"}"
+      }
+    },
+    {
+      "command": ["pages", "adopt-language"],
+      "method": "POST",
+      "path": "/pages/{route}/adopt-language",
+      "summary": "Rename a page's untyped base file to a language-specific filename",
+      "risk": "write",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.pages.write"],
+      "positional": [
+        {"name": "route", "type": "string", "required": true, "wildcard": true}
+      ],
+      "body": {
+        "content_type": "json",
+        "required": true,
+        "fields": [
+          {"name": "lang", "type": "string", "required": true}
+        ],
+        "example": "{\"lang\":\"en\"}"
+      }
+    },
+    {
+      "command": ["pages", "sync-translation"],
+      "method": "POST",
+      "path": "/pages/{route}/sync",
+      "summary": "Overwrite one translation with another's content",
+      "risk": "write",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.pages.write"],
+      "positional": [
+        {"name": "route", "type": "string", "required": true, "wildcard": true}
+      ],
+      "body": {
+        "content_type": "json",
+        "required": true,
+        "fields": [
+          {"name": "source_lang", "type": "string", "required": true},
+          {"name": "target_lang", "type": "string", "required": true}
+        ],
+        "example": "{\"source_lang\":\"en\",\"target_lang\":\"de\"}",
+        "note": "Overwrites the target language's content with the source's."
+      }
+    },
+    {
+      "command": ["pages", "compare"],
+      "method": "GET",
+      "path": "/pages/{route}/compare",
+      "summary": "Compare two translations of a page side by side",
+      "risk": "read",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.pages.read"],
+      "positional": [
+        {"name": "route", "type": "string", "required": true, "wildcard": true}
+      ],
+      "query": [
+        {"name": "source", "type": "string", "required": true, "doc": "Source language code"},
+        {"name": "target", "type": "string", "required": true, "doc": "Target language code"}
+      ]
+    },
+    {
+      "command": ["pages", "batch"],
+      "method": "POST",
+      "path": "/pages/batch",
+      "summary": "Run one operation (publish/unpublish/delete/copy) over many routes",
+      "risk": "delete",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.pages.write"],
+      "body": {
+        "content_type": "json",
+        "required": true,
+        "fields": [
+          {"name": "operation", "type": "string", "required": true, "doc": "publish, unpublish, delete or copy"},
+          {"name": "routes", "type": "array", "required": true, "doc": "Page routes to operate on"},
+          {"name": "options", "type": "object", "required": false}
+        ],
+        "example": "{\"operation\":\"publish\",\"routes\":[\"/blog/a\",\"/blog/b\"]}",
+        "note": "Classified delete (and so --force-gated) because operation may be delete. Item count capped server-side (default 50)."
+      }
+    },
+    {
+      "command": ["pages", "reorganize"],
+      "method": "POST",
+      "path": "/pages/reorganize",
+      "summary": "Re-parent and re-position many pages in one validated transaction",
+      "risk": "write",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.pages.write"],
+      "body": {
+        "content_type": "json",
+        "required": true,
+        "fields": [
+          {"name": "operations", "type": "array", "required": true, "doc": "Objects with route and optional parent/position"}
+        ],
+        "example": "{\"operations\":[{\"route\":\"/blog/a\",\"parent\":\"/archive\",\"position\":1}]}"
+      }
+    },
+    {
+      "command": ["pages", "media", "list"],
+      "method": "GET",
+      "path": "/pages/{route}/media",
+      "summary": "List media files attached to a page",
+      "risk": "read",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.media.read"],
+      "positional": [
+        {"name": "route", "type": "string", "required": true, "wildcard": true}
+      ],
+      "query": [
+        {"name": "filter", "type": "array", "required": false, "doc": "Metadata filter field:operator:value (repeatable; operators ==, !=, >, >=, <, <=, in, contains)"},
+        {"name": "sort", "type": "string", "required": false, "doc": "Metadata field to sort by"},
+        {"name": "order", "type": "string", "required": false, "enum": ["asc", "desc"]}
+      ]
+    },
+    {
+      "command": ["pages", "media", "upload"],
+      "method": "POST",
+      "path": "/pages/{route}/media",
+      "summary": "Upload a media file to a page",
+      "risk": "write",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.media.write"],
+      "positional": [
+        {"name": "route", "type": "string", "required": true, "wildcard": true}
+      ],
+      "body": {
+        "content_type": "multipart",
+        "required": true,
+        "fields": [
+          {"name": "file", "type": "file", "required": true}
+        ]
+      }
+    },
+    {
+      "command": ["pages", "media", "delete"],
+      "method": "DELETE",
+      "path": "/pages/{route}/media/{filename}",
+      "summary": "Delete a media file from a page",
+      "risk": "delete",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.media.write"],
+      "positional": [
+        {"name": "route", "type": "string", "required": true, "wildcard": true},
+        {"name": "filename", "type": "string", "required": true}
+      ]
+    },
+
+    {
+      "command": ["media", "list"],
+      "method": "GET",
+      "path": "/media",
+      "summary": "List site-level media files and folders",
+      "risk": "read",
+      "pagination": "page",
+      "response": "json",
+      "permissions": ["api.media.read"],
+      "query": [
+        {"name": "page", "type": "integer", "required": false},
+        {"name": "per_page", "type": "integer", "required": false, "doc": "Max 100"},
+        {"name": "path", "type": "string", "required": false, "doc": "Subfolder path"},
+        {"name": "search", "type": "string", "required": false, "doc": "Recursive filename search"},
+        {"name": "type", "type": "string", "required": false, "enum": ["image", "video", "audio", "document"]}
+      ]
+    },
+    {
+      "command": ["media", "upload"],
+      "method": "POST",
+      "path": "/media",
+      "summary": "Upload a file to site-level media",
+      "risk": "write",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.media.write"],
+      "query": [
+        {"name": "path", "type": "string", "required": false, "doc": "Subfolder path (auto-created)"}
+      ],
+      "body": {
+        "content_type": "multipart",
+        "required": true,
+        "fields": [
+          {"name": "file", "type": "file", "required": true}
+        ],
+        "note": "Server caps uploads at 64 MB per file."
+      }
+    },
+    {
+      "command": ["media", "delete"],
+      "method": "DELETE",
+      "path": "/media/{filename}",
+      "summary": "Delete a site-level media file (and its .meta.yaml sidecar)",
+      "risk": "delete",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.media.write"],
+      "positional": [
+        {"name": "filename", "type": "string", "required": true, "wildcard": true, "doc": "Path under the media root, e.g. blog/hero.jpg"}
+      ]
+    },
+    {
+      "command": ["media", "rename"],
+      "method": "POST",
+      "path": "/media/rename",
+      "summary": "Rename or move a site-level media file",
+      "risk": "write",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.media.write"],
+      "body": {
+        "content_type": "json",
+        "required": true,
+        "fields": [
+          {"name": "from", "type": "string", "required": true},
+          {"name": "to", "type": "string", "required": true}
+        ],
+        "example": "{\"from\":\"blog/hero.jpg\",\"to\":\"blog/banner.jpg\"}",
+        "note": "Moves the .meta.yaml sidecar too; the destination directory is auto-created."
+      }
+    },
+    {
+      "command": ["media", "folders", "create"],
+      "method": "POST",
+      "path": "/media/folders",
+      "summary": "Create a media folder",
+      "risk": "write",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.media.write"],
+      "body": {
+        "content_type": "json",
+        "required": true,
+        "fields": [
+          {"name": "path", "type": "string", "required": true}
+        ],
+        "example": "{\"path\":\"blog/2026\"}"
+      }
+    },
+    {
+      "command": ["media", "folders", "delete"],
+      "method": "DELETE",
+      "path": "/media/folders/{path}",
+      "summary": "Delete an empty media folder",
+      "risk": "delete",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.media.write"],
+      "positional": [
+        {"name": "path", "type": "string", "required": true, "wildcard": true}
+      ]
+    },
+    {
+      "command": ["media", "folders", "rename"],
+      "method": "POST",
+      "path": "/media/folders/rename",
+      "summary": "Rename a media folder",
+      "risk": "write",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.media.write"],
+      "body": {
+        "content_type": "json",
+        "required": true,
+        "fields": [
+          {"name": "from", "type": "string", "required": true},
+          {"name": "to", "type": "string", "required": true}
+        ],
+        "example": "{\"from\":\"blog/old-name\",\"to\":\"blog/new-name\"}"
+      }
+    },
+    {
+      "command": ["thumbnails", "get"],
+      "method": "GET",
+      "path": "/thumbnails/{file}",
+      "summary": "Fetch a generated thumbnail (binary; use --output)",
+      "risk": "read",
+      "pagination": "none",
+      "response": "binary",
+      "permissions": ["api.media.read"],
+      "positional": [
+        {"name": "file", "type": "string", "required": true, "doc": "Thumbnail filename (basename only)"}
+      ]
+    },
+
+    {
+      "command": ["settings", "list"],
+      "method": "GET",
+      "path": "/config",
+      "summary": "List available configuration scopes",
+      "risk": "read",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.config.read"]
+    },
+    {
+      "command": ["settings", "get"],
+      "method": "GET",
+      "path": "/config/{scope}",
+      "summary": "Get a configuration scope (system, site, media, security, plugins/<name>, themes/<name>)",
+      "risk": "read",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.config.read"],
+      "positional": [
+        {"name": "scope", "type": "string", "required": true, "wildcard": true, "doc": "e.g. system, site, plugins/admin"}
+      ]
+    },
+    {
+      "command": ["settings", "update"],
+      "method": "PATCH",
+      "path": "/config/{scope}",
+      "summary": "Update a configuration scope (deep merge; --if-match supported)",
+      "risk": "write",
+      "pagination": "none",
+      "response": "json",
+      "if_match": true,
+      "permissions": ["api.config.write"],
+      "positional": [
+        {"name": "scope", "type": "string", "required": true, "wildcard": true}
+      ],
+      "body": {
+        "content_type": "json",
+        "required": true,
+        "example": "{\"title\":\"Updated Site Title\"}",
+        "note": "The body deep-merges into the existing configuration; fields depend on the scope (see gravcms blueprints config <scope>)."
+      }
+    },
+
+    {
+      "command": ["users", "list"],
+      "method": "GET",
+      "path": "/users",
+      "summary": "List user accounts",
+      "risk": "read",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.users.read"]
+    },
+    {
+      "command": ["users", "get"],
+      "method": "GET",
+      "path": "/users/{username}",
+      "summary": "Get a user account",
+      "risk": "read",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.users.read"],
+      "positional": [
+        {"name": "username", "type": "string", "required": true}
+      ]
+    },
+    {
+      "command": ["users", "create"],
+      "method": "POST",
+      "path": "/users",
+      "summary": "Create a user account",
+      "risk": "write",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.users.write"],
+      "body": {
+        "content_type": "json",
+        "required": true,
+        "fields": [
+          {"name": "username", "type": "string", "required": true},
+          {"name": "password", "type": "string", "required": false},
+          {"name": "email", "type": "string", "required": false},
+          {"name": "fullname", "type": "string", "required": false},
+          {"name": "title", "type": "string", "required": false},
+          {"name": "access", "type": "object", "required": false, "doc": "Permission map, e.g. {\"api\":{\"access\":true,\"pages\":{\"read\":true}}}"},
+          {"name": "groups", "type": "array", "required": false}
+        ],
+        "example": "{\"username\":\"editor\",\"password\":\"s3cret-pass\",\"email\":\"editor@example.com\",\"access\":{\"api\":{\"access\":true}}}",
+        "note": "Fields follow the user blueprint (gravcms blueprints users). Prefer --data - so passwords never touch argv."
+      }
+    },
+    {
+      "command": ["users", "update"],
+      "method": "PATCH",
+      "path": "/users/{username}",
+      "summary": "Update a user account (partial)",
+      "risk": "write",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.users.write"],
+      "positional": [
+        {"name": "username", "type": "string", "required": true}
+      ],
+      "body": {
+        "content_type": "json",
+        "required": true,
+        "example": "{\"fullname\":\"New Name\"}",
+        "note": "Fields follow the user blueprint (gravcms blueprints users)."
+      }
+    },
+    {
+      "command": ["users", "delete"],
+      "method": "DELETE",
+      "path": "/users/{username}",
+      "summary": "Delete a user account",
+      "risk": "delete",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.users.write"],
+      "positional": [
+        {"name": "username", "type": "string", "required": true}
+      ]
+    },
+    {
+      "command": ["users", "avatar", "upload"],
+      "method": "POST",
+      "path": "/users/{username}/avatar",
+      "summary": "Upload a custom avatar image",
+      "risk": "write",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.users.write"],
+      "positional": [
+        {"name": "username", "type": "string", "required": true}
+      ],
+      "body": {
+        "content_type": "multipart",
+        "required": true,
+        "fields": [
+          {"name": "file", "type": "file", "required": true}
+        ]
+      }
+    },
+    {
+      "command": ["users", "avatar", "delete"],
+      "method": "DELETE",
+      "path": "/users/{username}/avatar",
+      "summary": "Remove a user's custom avatar",
+      "risk": "delete",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.users.write"],
+      "positional": [
+        {"name": "username", "type": "string", "required": true}
+      ]
+    },
+    {
+      "command": ["users", "api-keys", "list"],
+      "method": "GET",
+      "path": "/users/{username}/api-keys",
+      "summary": "List a user's API keys (names and metadata, never the keys)",
+      "risk": "read",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.users.read"],
+      "positional": [
+        {"name": "username", "type": "string", "required": true}
+      ]
+    },
+    {
+      "command": ["users", "api-keys", "create"],
+      "method": "POST",
+      "path": "/users/{username}/api-keys",
+      "summary": "Generate a new API key for a user",
+      "risk": "write",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.users.write"],
+      "positional": [
+        {"name": "username", "type": "string", "required": true}
+      ],
+      "body": {
+        "content_type": "json",
+        "required": true,
+        "fields": [
+          {"name": "name", "type": "string", "required": true, "doc": "Label, e.g. CI Pipeline"},
+          {"name": "expiry", "type": "integer", "required": false, "doc": "Days until expiry (omit for no expiry)"}
+        ],
+        "example": "{\"name\":\"CI Pipeline\",\"expiry\":90}",
+        "note": "The plaintext key appears once, in this response; it is stored hashed and cannot be retrieved again."
+      }
+    },
+    {
+      "command": ["users", "api-keys", "delete"],
+      "method": "DELETE",
+      "path": "/users/{username}/api-keys/{keyId}",
+      "summary": "Revoke and delete an API key",
+      "risk": "delete",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.users.write"],
+      "positional": [
+        {"name": "username", "type": "string", "required": true},
+        {"name": "keyId", "type": "string", "required": true}
+      ]
+    },
+    {
+      "command": ["users", "2fa", "setup"],
+      "method": "POST",
+      "path": "/users/{username}/2fa",
+      "summary": "Generate a TOTP secret for two-factor authentication",
+      "risk": "write",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.users.write"],
+      "positional": [
+        {"name": "username", "type": "string", "required": true}
+      ]
+    },
+    {
+      "command": ["users", "2fa", "enable"],
+      "method": "POST",
+      "path": "/users/{username}/2fa/enable",
+      "summary": "Verify a TOTP code and enable two-factor authentication",
+      "risk": "write",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.users.write"],
+      "positional": [
+        {"name": "username", "type": "string", "required": true}
+      ],
+      "body": {
+        "content_type": "json",
+        "required": true,
+        "fields": [
+          {"name": "code", "type": "string", "required": true, "doc": "6-digit TOTP code"}
+        ],
+        "example": "{\"code\":\"123456\"}"
+      }
+    },
+    {
+      "command": ["users", "2fa", "disable"],
+      "method": "POST",
+      "path": "/users/{username}/2fa/disable",
+      "summary": "Disable two-factor authentication for a user",
+      "risk": "write",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.users.write"],
+      "positional": [
+        {"name": "username", "type": "string", "required": true}
+      ]
+    },
+
+    {
+      "command": ["gpm", "plugins", "list"],
+      "method": "GET",
+      "path": "/gpm/plugins",
+      "summary": "List installed plugins with enablement and update status",
+      "risk": "read",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.gpm.read"]
+    },
+    {
+      "command": ["gpm", "plugins", "get"],
+      "method": "GET",
+      "path": "/gpm/plugins/{slug}",
+      "summary": "Get details for an installed plugin",
+      "risk": "read",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.gpm.read"],
+      "positional": [
+        {"name": "slug", "type": "string", "required": true}
+      ]
+    },
+    {
+      "command": ["gpm", "plugins", "readme"],
+      "method": "GET",
+      "path": "/gpm/plugins/{slug}/readme",
+      "summary": "Fetch a plugin's README",
+      "risk": "read",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.gpm.read"],
+      "positional": [
+        {"name": "slug", "type": "string", "required": true}
+      ]
+    },
+    {
+      "command": ["gpm", "plugins", "changelog"],
+      "method": "GET",
+      "path": "/gpm/plugins/{slug}/changelog",
+      "summary": "Fetch a plugin's changelog",
+      "risk": "read",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.gpm.read"],
+      "positional": [
+        {"name": "slug", "type": "string", "required": true}
+      ]
+    },
+    {
+      "command": ["gpm", "themes", "list"],
+      "method": "GET",
+      "path": "/gpm/themes",
+      "summary": "List installed themes with update status",
+      "risk": "read",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.gpm.read"]
+    },
+    {
+      "command": ["gpm", "themes", "get"],
+      "method": "GET",
+      "path": "/gpm/themes/{slug}",
+      "summary": "Get details for an installed theme",
+      "risk": "read",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.gpm.read"],
+      "positional": [
+        {"name": "slug", "type": "string", "required": true}
+      ]
+    },
+    {
+      "command": ["gpm", "themes", "readme"],
+      "method": "GET",
+      "path": "/gpm/themes/{slug}/readme",
+      "summary": "Fetch a theme's README",
+      "risk": "read",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.gpm.read"],
+      "positional": [
+        {"name": "slug", "type": "string", "required": true}
+      ]
+    },
+    {
+      "command": ["gpm", "themes", "changelog"],
+      "method": "GET",
+      "path": "/gpm/themes/{slug}/changelog",
+      "summary": "Fetch a theme's changelog",
+      "risk": "read",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.gpm.read"],
+      "positional": [
+        {"name": "slug", "type": "string", "required": true}
+      ]
+    },
+    {
+      "command": ["gpm", "search"],
+      "method": "GET",
+      "path": "/gpm/search",
+      "summary": "Search the GPM repository",
+      "risk": "read",
+      "pagination": "page",
+      "response": "json",
+      "permissions": ["api.gpm.read"],
+      "query": [
+        {"name": "q", "type": "string", "required": true},
+        {"name": "page", "type": "integer", "required": false},
+        {"name": "per_page", "type": "integer", "required": false}
+      ]
+    },
+    {
+      "command": ["gpm", "repository", "plugins"],
+      "method": "GET",
+      "path": "/gpm/repository/plugins",
+      "summary": "List plugins available in the GPM repository",
+      "risk": "read",
+      "pagination": "page",
+      "response": "json",
+      "permissions": ["api.gpm.read"],
+      "query": [
+        {"name": "q", "type": "string", "required": false},
+        {"name": "page", "type": "integer", "required": false},
+        {"name": "per_page", "type": "integer", "required": false, "doc": "Max 2000"}
+      ]
+    },
+    {
+      "command": ["gpm", "repository", "themes"],
+      "method": "GET",
+      "path": "/gpm/repository/themes",
+      "summary": "List themes available in the GPM repository",
+      "risk": "read",
+      "pagination": "page",
+      "response": "json",
+      "permissions": ["api.gpm.read"],
+      "query": [
+        {"name": "q", "type": "string", "required": false},
+        {"name": "page", "type": "integer", "required": false},
+        {"name": "per_page", "type": "integer", "required": false, "doc": "Max 2000"}
+      ]
+    },
+    {
+      "command": ["gpm", "repository", "get"],
+      "method": "GET",
+      "path": "/gpm/repository/{slug}",
+      "summary": "Get full repository details for a package",
+      "risk": "read",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.gpm.read"],
+      "positional": [
+        {"name": "slug", "type": "string", "required": true}
+      ]
+    },
+    {
+      "command": ["gpm", "updates"],
+      "method": "GET",
+      "path": "/gpm/updates",
+      "summary": "Check for updates across plugins, themes, and Grav core",
+      "risk": "read",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.gpm.read"],
+      "query": [
+        {"name": "flush", "type": "boolean", "required": false, "doc": "Bypass the GPM cache"}
+      ]
+    },
+    {
+      "command": ["gpm", "install"],
+      "method": "POST",
+      "path": "/gpm/install",
+      "summary": "Install a plugin or theme from the GPM repository",
+      "risk": "send",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.gpm.write"],
+      "body": {
+        "content_type": "json",
+        "required": true,
+        "fields": [
+          {"name": "package", "type": "string", "required": true, "doc": "Package slug"},
+          {"name": "type", "type": "string", "required": false, "doc": "plugin or theme"},
+          {"name": "license", "type": "string", "required": false, "doc": "License key for premium packages"}
+        ],
+        "example": "{\"package\":\"admin\",\"type\":\"plugin\"}",
+        "note": "Changes the running site's code; classified send and --force-gated for that reason."
+      }
+    },
+    {
+      "command": ["gpm", "remove"],
+      "method": "POST",
+      "path": "/gpm/remove",
+      "summary": "Remove an installed plugin or theme",
+      "risk": "delete",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.gpm.write"],
+      "body": {
+        "content_type": "json",
+        "required": true,
+        "fields": [
+          {"name": "package", "type": "string", "required": true}
+        ],
+        "example": "{\"package\":\"problems\"}"
+      }
+    },
+    {
+      "command": ["gpm", "update"],
+      "method": "POST",
+      "path": "/gpm/update",
+      "summary": "Update one package to its latest version",
+      "risk": "send",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.gpm.write"],
+      "body": {
+        "content_type": "json",
+        "required": true,
+        "fields": [
+          {"name": "package", "type": "string", "required": true}
+        ],
+        "example": "{\"package\":\"admin\"}",
+        "note": "Changes the running site's code; classified send and --force-gated for that reason."
+      }
+    },
+    {
+      "command": ["gpm", "update-all"],
+      "method": "POST",
+      "path": "/gpm/update-all",
+      "summary": "Update every updatable plugin and theme in one request",
+      "risk": "send",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.gpm.write"]
+    },
+    {
+      "command": ["gpm", "direct-install"],
+      "method": "POST",
+      "path": "/gpm/direct-install",
+      "summary": "Install a package from a URL or an uploaded zip",
+      "risk": "send",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.gpm.write"],
+      "body": {
+        "content_type": "multipart",
+        "required": true,
+        "fields": [
+          {"name": "url", "type": "string", "required": false, "doc": "Package zip URL (--field url=...)"},
+          {"name": "file", "type": "file", "required": false, "doc": "Package zip upload (--file file=@pkg.zip)"}
+        ],
+        "note": "Exactly one of url or file; they are mutually exclusive."
+      }
+    },
+    {
+      "command": ["gpm", "upgrade"],
+      "method": "POST",
+      "path": "/gpm/upgrade",
+      "summary": "Self-upgrade the Grav core (refuses symlinked installs)",
+      "risk": "send",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.gpm.write"]
+    },
+
+    {
+      "command": ["system", "info"],
+      "method": "GET",
+      "path": "/system/info",
+      "summary": "Detailed system information (Grav/PHP versions, extensions, plugins, themes)",
+      "risk": "read",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.system.read"]
+    },
+    {
+      "command": ["system", "summary"],
+      "method": "GET",
+      "path": "/systeminfo",
+      "summary": "Compact system report (PHP, Grav, disk metrics)",
+      "risk": "read",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.system.read"]
+    },
+    {
+      "command": ["system", "environments"],
+      "method": "GET",
+      "path": "/system/environments",
+      "summary": "List available Grav environments",
+      "risk": "read",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.system.read"]
+    },
+    {
+      "command": ["system", "logs"],
+      "method": "GET",
+      "path": "/system/logs",
+      "summary": "Read grav.log entries",
+      "risk": "read",
+      "pagination": "page",
+      "response": "json",
+      "permissions": ["api.system.read"],
+      "query": [
+        {"name": "page", "type": "integer", "required": false},
+        {"name": "per_page", "type": "integer", "required": false},
+        {"name": "level", "type": "string", "required": false, "doc": "Filter by log level"}
+      ]
+    },
+    {
+      "command": ["system", "reports"],
+      "method": "GET",
+      "path": "/reports",
+      "summary": "Diagnostic reports (security checks, YAML linting, plugin-extensible)",
+      "risk": "read",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.system.read"]
+    },
+    {
+      "command": ["cache", "clear"],
+      "method": "DELETE",
+      "path": "/cache",
+      "summary": "Clear the Grav cache",
+      "risk": "write",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.system.write"],
+      "query": [
+        {"name": "scope", "type": "string", "required": false, "doc": "Cache scope; all for a comprehensive clear"}
+      ]
+    },
+    {
+      "command": ["backups", "create"],
+      "method": "POST",
+      "path": "/system/backup",
+      "summary": "Trigger a site backup",
+      "risk": "write",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.system.write"]
+    },
+    {
+      "command": ["backups", "list"],
+      "method": "GET",
+      "path": "/system/backups",
+      "summary": "List existing backups",
+      "risk": "read",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.system.read"]
+    },
+    {
+      "command": ["backups", "delete"],
+      "method": "DELETE",
+      "path": "/system/backups/{filename}",
+      "summary": "Delete a backup zip",
+      "risk": "delete",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.system.write"],
+      "positional": [
+        {"name": "filename", "type": "string", "required": true}
+      ]
+    },
+    {
+      "command": ["backups", "download"],
+      "method": "GET",
+      "path": "/system/backups/{filename}/download",
+      "summary": "Download a backup zip (binary; use --output)",
+      "risk": "read",
+      "pagination": "none",
+      "response": "binary",
+      "permissions": ["api.system.read"],
+      "positional": [
+        {"name": "filename", "type": "string", "required": true}
+      ]
+    },
+
+    {
+      "command": ["blueprints", "pages", "list"],
+      "method": "GET",
+      "path": "/blueprints/pages",
+      "summary": "List available page templates",
+      "risk": "read",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.system.read"]
+    },
+    {
+      "command": ["blueprints", "pages", "get"],
+      "method": "GET",
+      "path": "/blueprints/pages/{template}",
+      "summary": "Get the resolved blueprint schema for a page template",
+      "risk": "read",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.system.read"],
+      "positional": [
+        {"name": "template", "type": "string", "required": true}
+      ]
+    },
+    {
+      "command": ["blueprints", "users"],
+      "method": "GET",
+      "path": "/blueprints/users",
+      "summary": "Get the user account blueprint schema",
+      "risk": "read",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.system.read"]
+    },
+    {
+      "command": ["blueprints", "permissions"],
+      "method": "GET",
+      "path": "/blueprints/users/permissions",
+      "summary": "Hierarchical permission actions with labels",
+      "risk": "read",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.system.read"]
+    },
+    {
+      "command": ["blueprints", "config"],
+      "method": "GET",
+      "path": "/blueprints/config/{scope}",
+      "summary": "Get a configuration scope's blueprint",
+      "risk": "read",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.system.read"],
+      "positional": [
+        {"name": "scope", "type": "string", "required": true, "enum": ["system", "site", "media", "security", "scheduler", "backups"]}
+      ]
+    },
+    {
+      "command": ["blueprints", "plugin"],
+      "method": "GET",
+      "path": "/blueprints/plugins/{plugin}",
+      "summary": "Get a plugin's blueprint (resolved fields and labels)",
+      "risk": "read",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.system.read"],
+      "positional": [
+        {"name": "plugin", "type": "string", "required": true}
+      ]
+    },
+    {
+      "command": ["blueprints", "theme"],
+      "method": "GET",
+      "path": "/blueprints/themes/{theme}",
+      "summary": "Get a theme's blueprint (resolved fields)",
+      "risk": "read",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.system.read"],
+      "positional": [
+        {"name": "theme", "type": "string", "required": true}
+      ]
+    },
+    {
+      "command": ["blueprints", "flex"],
+      "method": "GET",
+      "path": "/blueprints/flex-objects/{type}",
+      "summary": "Get the form blueprint of a Flex directory",
+      "risk": "read",
+      "pagination": "none",
+      "response": "json",
+      "positional": [
+        {"name": "type", "type": "string", "required": true}
+      ]
+    },
+
+    {
+      "command": ["flex", "config"],
+      "method": "GET",
+      "path": "/flex-objects/config",
+      "summary": "Flex Objects plugin configuration",
+      "risk": "read",
+      "pagination": "none",
+      "response": "json"
+    },
+    {
+      "command": ["flex", "directories"],
+      "method": "GET",
+      "path": "/flex-objects",
+      "summary": "List enabled custom Flex directories",
+      "risk": "read",
+      "pagination": "none",
+      "response": "json"
+    },
+    {
+      "command": ["flex", "blueprints"],
+      "method": "GET",
+      "path": "/flex-objects/blueprints",
+      "summary": "List all available Flex directory blueprints, including disabled ones",
+      "risk": "read",
+      "pagination": "none",
+      "response": "json"
+    },
+    {
+      "command": ["flex", "metadata"],
+      "method": "GET",
+      "path": "/flex-objects/{type}/metadata",
+      "summary": "A Flex directory's admin configuration and field metadata",
+      "risk": "read",
+      "pagination": "none",
+      "response": "json",
+      "positional": [
+        {"name": "type", "type": "string", "required": true}
+      ]
+    },
+    {
+      "command": ["flex", "list"],
+      "method": "GET",
+      "path": "/flex-objects/{type}",
+      "summary": "List objects in a Flex directory",
+      "risk": "read",
+      "pagination": "page",
+      "response": "json",
+      "positional": [
+        {"name": "type", "type": "string", "required": true}
+      ],
+      "query": [
+        {"name": "page", "type": "integer", "required": false},
+        {"name": "per_page", "type": "integer", "required": false},
+        {"name": "search", "type": "string", "required": false},
+        {"name": "sort", "type": "string", "required": false},
+        {"name": "order", "type": "string", "required": false, "enum": ["asc", "desc"]}
+      ]
+    },
+    {
+      "command": ["flex", "get"],
+      "method": "GET",
+      "path": "/flex-objects/{type}/{key}",
+      "summary": "Get a single Flex object (returns an ETag; capture with --dump-headers)",
+      "risk": "read",
+      "pagination": "none",
+      "response": "json",
+      "positional": [
+        {"name": "type", "type": "string", "required": true},
+        {"name": "key", "type": "string", "required": true}
+      ]
+    },
+    {
+      "command": ["flex", "create"],
+      "method": "POST",
+      "path": "/flex-objects/{type}",
+      "summary": "Create a Flex object (key assigned by the directory)",
+      "risk": "write",
+      "pagination": "none",
+      "response": "json",
+      "positional": [
+        {"name": "type", "type": "string", "required": true}
+      ],
+      "body": {
+        "content_type": "json",
+        "required": true,
+        "example": "{\"title\":\"New Entry\"}",
+        "note": "Fields follow the directory's blueprint (gravcms blueprints flex <type>)."
+      }
+    },
+    {
+      "command": ["flex", "update"],
+      "method": "PATCH",
+      "path": "/flex-objects/{type}/{key}",
+      "summary": "Update a Flex object (partial merge; --if-match supported)",
+      "risk": "write",
+      "pagination": "none",
+      "response": "json",
+      "if_match": true,
+      "positional": [
+        {"name": "type", "type": "string", "required": true},
+        {"name": "key", "type": "string", "required": true}
+      ],
+      "body": {
+        "content_type": "json",
+        "required": true,
+        "example": "{\"title\":\"Updated Entry\"}",
+        "note": "Fields follow the directory's blueprint (gravcms blueprints flex <type>)."
+      }
+    },
+    {
+      "command": ["flex", "delete"],
+      "method": "DELETE",
+      "path": "/flex-objects/{type}/{key}",
+      "summary": "Delete a Flex object, its folder and media",
+      "risk": "delete",
+      "pagination": "none",
+      "response": "json",
+      "positional": [
+        {"name": "type", "type": "string", "required": true},
+        {"name": "key", "type": "string", "required": true}
+      ]
+    },
+    {
+      "command": ["flex", "media", "list"],
+      "method": "GET",
+      "path": "/flex-objects/{type}/{key}/media",
+      "summary": "List media attached to a Flex object",
+      "risk": "read",
+      "pagination": "none",
+      "response": "json",
+      "positional": [
+        {"name": "type", "type": "string", "required": true},
+        {"name": "key", "type": "string", "required": true}
+      ]
+    },
+    {
+      "command": ["flex", "media", "upload"],
+      "method": "POST",
+      "path": "/flex-objects/{type}/{key}/media",
+      "summary": "Upload a file to a Flex object's folder",
+      "risk": "write",
+      "pagination": "none",
+      "response": "json",
+      "positional": [
+        {"name": "type", "type": "string", "required": true},
+        {"name": "key", "type": "string", "required": true}
+      ],
+      "body": {
+        "content_type": "multipart",
+        "required": true,
+        "fields": [
+          {"name": "file", "type": "file", "required": true}
+        ],
+        "note": "Server caps uploads at 64 MB and rejects dangerous extensions."
+      }
+    },
+    {
+      "command": ["flex", "media", "delete"],
+      "method": "DELETE",
+      "path": "/flex-objects/{type}/{key}/media/{filename}",
+      "summary": "Delete a media file from a Flex object",
+      "risk": "delete",
+      "pagination": "none",
+      "response": "json",
+      "positional": [
+        {"name": "type", "type": "string", "required": true},
+        {"name": "key", "type": "string", "required": true},
+        {"name": "filename", "type": "string", "required": true}
+      ]
+    },
+    {
+      "command": ["flex", "export"],
+      "method": "GET",
+      "path": "/flex-objects/{type}/export",
+      "summary": "Export a Flex directory as YAML (binary download; use --output)",
+      "risk": "read",
+      "pagination": "none",
+      "response": "binary",
+      "positional": [
+        {"name": "type", "type": "string", "required": true}
+      ]
+    },
+
+    {
+      "command": ["scheduler", "jobs"],
+      "method": "GET",
+      "path": "/scheduler/jobs",
+      "summary": "List registered scheduler jobs with cron expressions",
+      "risk": "read",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.scheduler.read"]
+    },
+    {
+      "command": ["scheduler", "status"],
+      "method": "GET",
+      "path": "/scheduler/status",
+      "summary": "Crontab installation state and scheduler health",
+      "risk": "read",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.scheduler.read"]
+    },
+    {
+      "command": ["scheduler", "history"],
+      "method": "GET",
+      "path": "/scheduler/history",
+      "summary": "Paginated job execution history, most recent first",
+      "risk": "read",
+      "pagination": "page",
+      "response": "json",
+      "permissions": ["api.scheduler.read"],
+      "query": [
+        {"name": "page", "type": "integer", "required": false},
+        {"name": "per_page", "type": "integer", "required": false}
+      ]
+    },
+    {
+      "command": ["scheduler", "run"],
+      "method": "POST",
+      "path": "/scheduler/run",
+      "summary": "Trigger a scheduler run (force runs every job immediately)",
+      "risk": "write",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.scheduler.write"],
+      "body": {
+        "content_type": "json",
+        "required": false,
+        "fields": [
+          {"name": "force", "type": "boolean", "required": false, "doc": "Run all jobs regardless of schedule"}
+        ],
+        "example": "{\"force\":true}"
+      }
+    },
+
+    {
+      "command": ["webhooks", "list"],
+      "method": "GET",
+      "path": "/webhooks",
+      "summary": "List configured webhooks (secrets redacted)",
+      "risk": "read",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.webhooks.read"]
+    },
+    {
+      "command": ["webhooks", "get"],
+      "method": "GET",
+      "path": "/webhooks/{id}",
+      "summary": "Get a webhook (secret redacted)",
+      "risk": "read",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.webhooks.read"],
+      "positional": [
+        {"name": "id", "type": "string", "required": true}
+      ]
+    },
+    {
+      "command": ["webhooks", "create"],
+      "method": "POST",
+      "path": "/webhooks",
+      "summary": "Register a webhook",
+      "risk": "write",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.webhooks.write"],
+      "body": {
+        "content_type": "json",
+        "required": true,
+        "fields": [
+          {"name": "url", "type": "string", "required": true, "doc": "Absolute HTTP(S) URL"},
+          {"name": "events", "type": "array", "required": false, "doc": "Event filter, e.g. [\"page.created\"]; defaults to all"},
+          {"name": "secret", "type": "string", "required": false, "doc": "HMAC-SHA256 signing secret"},
+          {"name": "enabled", "type": "boolean", "required": false, "doc": "Defaults to true"}
+        ],
+        "example": "{\"url\":\"https://example.com/hook\",\"events\":[\"page.created\",\"page.updated\"]}",
+        "note": "The response carries the full secret once; it is redacted everywhere else."
+      }
+    },
+    {
+      "command": ["webhooks", "update"],
+      "method": "PATCH",
+      "path": "/webhooks/{id}",
+      "summary": "Update a webhook (partial; --if-match supported)",
+      "risk": "write",
+      "pagination": "none",
+      "response": "json",
+      "if_match": true,
+      "permissions": ["api.webhooks.write"],
+      "positional": [
+        {"name": "id", "type": "string", "required": true}
+      ],
+      "body": {
+        "content_type": "json",
+        "required": true,
+        "fields": [
+          {"name": "url", "type": "string", "required": false},
+          {"name": "events", "type": "array", "required": false},
+          {"name": "secret", "type": "string", "required": false},
+          {"name": "enabled", "type": "boolean", "required": false}
+        ],
+        "example": "{\"enabled\":false}"
+      }
+    },
+    {
+      "command": ["webhooks", "delete"],
+      "method": "DELETE",
+      "path": "/webhooks/{id}",
+      "summary": "Delete a webhook and its delivery history",
+      "risk": "delete",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.webhooks.write"],
+      "positional": [
+        {"name": "id", "type": "string", "required": true}
+      ]
+    },
+    {
+      "command": ["webhooks", "deliveries"],
+      "method": "GET",
+      "path": "/webhooks/{id}/deliveries",
+      "summary": "Paginated delivery history for a webhook",
+      "risk": "read",
+      "pagination": "page",
+      "response": "json",
+      "permissions": ["api.webhooks.read"],
+      "positional": [
+        {"name": "id", "type": "string", "required": true}
+      ],
+      "query": [
+        {"name": "page", "type": "integer", "required": false},
+        {"name": "per_page", "type": "integer", "required": false}
+      ]
+    },
+    {
+      "command": ["webhooks", "test"],
+      "method": "POST",
+      "path": "/webhooks/{id}/test",
+      "summary": "Send a synthetic test payload to the webhook's URL",
+      "risk": "send",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.webhooks.write"],
+      "positional": [
+        {"name": "id", "type": "string", "required": true}
+      ]
+    },
+
+    {
+      "command": ["dashboard", "stats"],
+      "method": "GET",
+      "path": "/dashboard/stats",
+      "summary": "Site statistics snapshot (page/user/plugin counts, versions, last backup)",
+      "risk": "read",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.system.read"]
+    },
+    {
+      "command": ["dashboard", "popularity"],
+      "method": "GET",
+      "path": "/dashboard/popularity",
+      "summary": "Page view analytics (14-day chart, counters, top pages)",
+      "risk": "read",
+      "pagination": "none",
+      "response": "json",
+      "permissions": ["api.system.read"]
+    }
+  ]
+}

@@ -177,19 +177,26 @@ paths, flags, exit codes, the error schema and the catalog schema. MIT.
 ## Assumptions to verify against a live Grav 2.0 site
 
 The docs pages don't show wire-level examples for everything; these choices are
-marked in code and easy to adjust:
+marked in code and easy to adjust. **Verified 2026-09-05 against a live Grav
+2.0.21 / Admin2 2.1.2 site** (v0.1.0 release binary; full page lifecycle:
+create, ETag get, If-Match update, stale-ETag 409→conflict, media upload,
+thumbnail download, force-gated deletes, `--all` over 136 pages):
 
-1. **Routes in URLs** keep literal `/` (greedy path match), e.g.
-   `GET /api/v1/pages/blog/my-post`. If a server expects `%2F`, only the
-   escaping helper changes.
-2. **Site media upload** takes `path` as a query parameter alongside the
-   multipart body.
-3. **`gpm direct-install`** is modelled as multipart with either a `url` field
-   or a `file` part.
-4. **2FA challenge** is signalled by a `challenge_token` field in the
-   `/auth/token` response.
-5. **`POST /users/{u}/api-keys`** returns the plaintext key as `key` plus an
-   `id`, and a user may mint a key for themself.
+1. **Routes in URLs** keep literal `/` — ✅ confirmed (`GET
+   /api/v1/pages/zentrum/kontakt` works; `%2F` not needed).
+2. **Site media upload** takes `path` as a query parameter — ⚠️ shape accepted,
+   but the test site answers 422 "Unable to create upload directory" even for
+   a root upload and for `POST /media/folders`, i.e. its site-media directory
+   is missing/unwritable server-side. Page media upload works; re-test site
+   media on an install whose media dir exists.
+3. **`gpm direct-install`** as multipart — untested (not installing packages
+   on the test site).
+4. **2FA challenge** via `challenge_token` — untested (test account has no
+   2FA).
+5. **`POST /users/{u}/api-keys`** — ❌ the plaintext arrives as `api_key`, not
+   `key` (plus `id`, `prefix`, `active`, `expires`, `scopes`); self-minting
+   works. Fixed: mintKey reads `api_key` first with `key` as fallback, and the
+   fake server in tests pins the real shape.
 
 ## Out of scope for v1
 

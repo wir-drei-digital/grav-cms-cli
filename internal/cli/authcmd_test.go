@@ -70,8 +70,11 @@ func fakeGravAuth(t *testing.T, requires2FA bool) http.HandlerFunc {
 				w.WriteHeader(401)
 				return
 			}
+			// Field names as Grav 2.0.21 actually answers (verified live):
+			// the plaintext lands in `api_key`, not `key`.
 			json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{
-				"id": "key-7", "key": "grav_minted", "name": body["name"],
+				"id": "key-7", "api_key": "grav_minted", "prefix": "grav_min...",
+				"name": body["name"], "active": true,
 			}})
 		case "/api/v1/auth/revoke":
 			w.WriteHeader(204)

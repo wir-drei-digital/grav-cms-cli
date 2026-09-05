@@ -105,7 +105,15 @@ func mintKey(ctx context.Context, c *api.Client, username, name string, expiryDa
 		return mintedKey{}, err
 	}
 	m := unwrap(resp.Body)
-	k := mintedKey{Key: str(m, "key"), Raw: resp.Body}
+	k := mintedKey{Raw: resp.Body}
+	// Grav 2.0.21 puts the plaintext in `api_key` (verified live); `key` is
+	// kept as a fallback for other versions.
+	for _, keyField := range []string{"api_key", "key"} {
+		if v := str(m, keyField); v != "" {
+			k.Key = v
+			break
+		}
+	}
 	// The id's key name is the server's choice; take what is there.
 	for _, idKey := range []string{"id", "key_id", "keyId"} {
 		if v := str(m, idKey); v != "" {
